@@ -1,0 +1,170 @@
+VI-LeftShoulderCam — 2.7
+Pour Vodka / ViceHook 0.14.2 / 0.29.2, GTA VI Xbox Series 1.0.2.1 (1794606036).
+Windows x64. Ne nécessite pas VISE.
+
+CORRECTIF 2.7 — FOCUS
+Base : 2.6 validée en jeu par le joueur, glissement de 220 ms inchangé.
+Le code 2.6 suspendait le pivot quand les deux sticks étaient pressés
+ou quand la capacité spéciale native était active (foot() et Handoff).
+C'était une cause directe de retour au coefficient vanilla durant Focus.
+La 2.7 sépare désormais l'autorité des contrôles de celle du pivot.
+Le mode Focus (y compris les deux sticks, la capacité spéciale native,
+et les 180 ms de restitution) garde l'épaule choisie. Aucun double R3
+ni aucune demande synthétique INPUT_SWITCH_SHOULDER en Focus, comme
+pendant la roue d'armes. Aucun changement de commande native.
+Le vrai Focus n'est pas assimilé à un verrouillage LT. Les transitions
+temporaires des drapeaux gameplay/hint ne désactivent pas le pivot
+lorsque Focus est confirmé. Les exclusions véhicule, première personne,
+cinématique, téléphone, scénario, couverture, menu et changement de
+personnage restent prioritaires, et seuls les deux rigs déjà vérifiés
+peuvent recevoir l'offset. Pas de nouveau hook, native de jeu ni patch
+de géométrie. Le log de changement de contexte contient Focus, ability
+et focusGate pour vérifier le comportement réel.
+Les sections 2.6 et précédentes sont historiques : leur ancienne
+exclusion caméra Focus est remplacée par ce correctif.
+
+NOUVEAUTÉ 2.6 — TRANSITION DOUCE
+Base : VI-LeftShoulderCam 2.5, validée en jeu par le joueur.
+Double clic R3 : interpolation smoothstep du décalage latéral sur 220 ms
+dans les deux sens. La durée repose sur le temps réel, pas le nombre de
+frames. Accélération/décélération progressives, sans caméra scriptée.
+Le coefficient utilisé est mélangé entre la valeur native et la correction
+2.5 ; à la fin, les deux extrémités sont strictement identiques à la 2.5
+(gauche -0,496 m hors visée armée, droite native). La demande native de
+changement d'épaule en visée armée reste gérée par Aim, comme auparavant.
+La transition concerne uniquement le changement volontaire d'épaule.
+La correction de lock-on, le zoom, le LB et le traitement des exclusions
+restent en place. Un second changement durant la transition repart de
+l'avancement courant. L'interpolation est partagée entre les chemins
+natifs, sans appliquer deux fois le lissage au même coefficient.
+En contexte exclu, le mod se désactive et termine la transition en interne.
+Aucune modification de la géométrie des trois vues, de la caméra finale,
+du FOV, des contrôles ou des RVA d'interception.
+
+CORRECTIFS 2.5 — LOCK-ON ET LB/L1
+Le journal 2.4 (22/12/2026, 15:12) indique explicitement :
+  [VI-LSC] direct rebuild unavailable, original pivot retained
+Le compteur rebuilds reste à zéro pendant les lock-on. Le nouveau hook de
+2.4 n'a donc pas été installé, même si le hook virtuel classique fonctionne.
+L'origine exacte du refus n'est pas donnée par l'ancien log. La fonction
+ciblée en 2.4 contient une instruction AVX très tôt dans son prologue,
+ce qui peut notamment empêcher la construction du trampoline par MinHook.
+
+La 2.5 abandonne ce point d'interception. Elle encadre les deux callbacks
+natifs d'origine (0x975E60 et 0xED4C80) et intercepte leur producteur commun
+(0x5720B00), dont le prologue commence par des instructions x64 ordinaires.
+Le moteur calcule ses valeurs normalement ; seul le coefficient local
+courant est substitué après le recalcul, pendant le callback natif. Il
+est restauré à la sortie du callback, sauf si le moteur a écrit une
+nouvelle valeur entre-temps. Aucun appel de caméra supplémentaire.
+Les trois hooks additionnels sont installés ensemble, ou pas du tout.
+Le hook virtuel principal de la caméra à pied reste inchangé.
+Le journal précise un éventuel RVA non conforme, une table occupée ou
+un refus de hookInstall, puis compte les recalculs effectivement traités.
+
+LB/L1 : l'ancienne garde Handoff suspendait le pivot pendant 180 ms à
+chaque appui (et pendant toute la roue). Désormais le pivot reste du côté
+choisi, pendant que la roue garde la priorité des commandes. Le double R3
+et les demandes synthétiques de changement d'épaule sont empêchés pendant
+l'utilisation de la roue ; LB et le choix d'arme demeurent natifs.
+Les 180 ms préexistantes servent uniquement à la restitution des contrôles,
+et non à déplacer la caméra. Le vrai Focus et les exclusions de sécurité
+existantes continuent de suspendre la correction.
+
+CORRECTIFS 2.3 (ciblage verrouillé)
+- Le ciblage natif pendant LT/L2 est distingué d'un hint ou d'une caméra
+  non-gameplay indépendante. Si le lock est confirmé (ou si le hint apparaît
+  pendant un zoom sans arme déjà engagé), la correction du pivot gauche reste
+  active pendant la transition, y compris au retour lorsque le hint persiste.
+- Le comportement sans arme reste un décalage natif de -49,6 cm ; aucun
+  envoi de commande de changement d'épaule sans arme. Visée armée inchangée.
+- Les contrôles Focus réel, roue d'armes, téléphone, cinématique, véhicule,
+  première personne, couverture, menu et changement de personnage restent
+  prioritaires. La liste blanche des deux rigs natifs est inchangée.
+- Le journal indique seulement les changements de contexte de ciblage :
+  LT, lockedNative, freeFocus, hint, gameplay, bridge, eligibility et RVA.
+  Si le jeu utilise un autre rig non vérifié, aucune écriture arbitraire.
+  Le rapport du joueur n'identifie pas à lui seul quel drapeau natif change.
+- Double R3 inchangé.
+
+CORRECTIFS 2.2 CONSERVÉS (entrée en visée)
+- La demande native de changement d’épaule peut partir dès LT/L2 en vue
+  gauche avec arme, avant que la caméra de visée native ne soit active.
+- Une mesure native récente du pivot est utilisable dès la première frame,
+  au lieu d’être effacée systématiquement.
+- Un drapeau Free Focus ambigu qui précède LT ne provoque plus une suspension
+  de 180 ms. La capacité spéciale, les deux sticks et les autres exclusions
+  restent protégés.
+- Le zoom sans arme validé en 2.1 et les contrôles ne sont pas modifiés.
+
+CORRECTIFS 2.1 CONSERVÉS
+- Le zoom LT/L2 sans arme n'est plus confondu avec la suspension Focus.
+  Le drapeau de ciblage qui reste présent après le relâchement est aussi géré.
+- En visée armée, la transition conserve le décalage gauche tant que nécessaire,
+  même si le moteur annonce le changement d'épaule avant la fin de son blend.
+  Les deux coefficients de pivot sont traités séparément. Les valeurs natives
+  déjà orientées à gauche sont conservées.
+- Le pivot de la classe dérivée vérifiée et le partenaire de blend natif sont
+  également couverts. Les autres types (dont la première personne) sont exclus.
+- Double R3, vue droite, protections des menus, roue d'armes, téléphone
+  et véritable capacité Focus conservés. Pas de nouvelle caméra scriptée.
+- Les vérifications lourdes sont évitées en vue droite au repos.
+
+INSTALLATION
+1. Fermer le jeu et Vodka.
+2. Dans le dossier mods où se trouve ViceHook.dll, retirer les anciennes versions
+   de LeftShoulder (VI-LeftShoulderNative.asi, VI-LeftShoulder.asi,
+   VI-ShoulderSwap.asi et anciens modules de test de caméra à pied).
+   Ne pas supprimer ViceCam ou Cockpit.
+3. Copier le fichier contenu dans mods/ de cette archive dans ce même dossier.
+4. Redémarrer complètement le jeu. Double pression de R3 pour basculer.
+   Une simple pression n'est pas consommée par le mod.
+   DPad droit + R3 reste réservé à Companion. DPad gauche est laissé au jeu.
+   Les changements pendant visée armée demandent au moteur son propre changement
+   d'épaule. L'épaule sélectionnée est conservée à la sortie du zoom/visée.
+   Le mod ne prend pas la main pendant véhicule, cinématique,
+   changement de personnage ou menus reconnus. Focus et la roue d'armes
+   conservent leurs commandes natives et le pivot conserve son côté.
+5. Pour désinstaller, fermer le jeu puis retirer VI-LeftShoulderCam.asi.
+   Redémarrage complet nécessaire pour remplacer une version du module.
+
+ARCHITECTURE
+Aucune caméra scriptée, aucun SET_CAM_COORD ni correctif de position à l'écran.
+La table de méthodes du composant natif de pivot de la caméra à pied,
+les deux callbacks de recalcul et leur producteur commun sont interceptés
+seulement si les signatures et le type de caméra correspondent.
+ViceHook gère le detour du producteur.
+Le coefficient local latéral vaut -0,496 m à gauche, avec les autres axes et les
+paramètres des trois vues laissés au moteur. La vue par défaut n'est pas modifiée.
+Le moteur exécute lui-même le reste du pipeline de caméra et de visée.
+L'entrée en visée utilise INPUT_SWITCH_SHOULDER; les transitions ont un délai de
+sécurité si le jeu ne répond pas. Aucune saisie globale de la manette.
+Le plugin ne modifie aucun fichier du jeu ou sauvegarde sur disque.
+
+VALIDATION 2.7 / base 2.6
+Recompilation Windows x64 de la base 2.6 validée, tests Linux avec UBSan.
+Focus : tests de la séquence complète entrée/activité/relâchement,
+capacité native indépendante des deux sticks, drapeaux gameplay/hint,
+contrôles non interceptés, maintien de la vue droite, transitions en
+cours et priorité des exclusions. Les hooks, Aim et le calcul du pivot
+sont identiques à la 2.6 ; dépendances et imports PE identiques.
+Nouveaux tests : interpolation à 15–125 Hz, aller/retour, inversion en cours
+de transition, extrémités exactes, cohérence des deux chemins natifs,
+absence de double interpolation et restauration des valeurs natives.
+Les tests de régression de la 2.5 sont maintenus.
+Les 6 entrées de table et 26 signatures natives sont vérifiées sur le
+binaire fourni. Simulations sur 1 001 valeurs latérales : chemin virtuel,
+producteur/recalcul direct, restauration, écritures natives suivantes,
+zoom, verrouillage, visée armée, LB/roue et fermeture, protections Focus,
+menu et vue droite. Inspection PE x64 et exports SDK ViceHook 0.29.2.
+Le jeu réel et l'installation effective de MinHook ne sont pas exécutables
+ici. Test en jeu indispensable. Vérifier les lignes suivantes au lancement :
+[VI-LSC] scoped native rebuild attached (producer + 2 callbacks)
+[VI-LSC] 2.7 native pivot + scoped rebuild | double R3 | smooth 220 ms | Focus shoulder retained
+Puis lors d'un lock-on :
+[VI-LSC] direct native pivot rebuild reached and left policy applied
+Le compteur rebuilds doit augmenter. LB, wheel et wheelGate sont journalisés
+aux changements de contexte, pas à chaque frame.
+
+Le dossier source/ contient les sources compilables et le SDK ViceHook.
+tests/ contient les tests hôtes. Le jeu et ViceHook ne sont pas redistribués.

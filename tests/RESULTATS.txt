@@ -1,0 +1,11 @@
+VI-LeftShoulderCam 2.7 verification
+Host C++17 -O2 -Wall -Wextra -fsanitize=undefined -fno-sanitize-recover=all
+PASS smoothstep 220 ms in both directions, 15-125Hz sampling, exact endpoints, interrupted reversal, atomic command, nested producer no double-lerp, native aim preserved
+PASS scoped producer -> direct pivot -> restore; both callbacks, live only, raw saved after recompute, later native writes preserved
+PASS LB press, wheel hold, close grace, unsafe context, true Focus and R3 control separation
+PASS Focus entry/hold/exit, native ability without chord, soft rendering/hint transitions, no synthetic input handoff, right untouched, hard exclusions, smoothstep retained
+PASS target-on-person enter / lock / transient flags / release, soft hint/gameplay exceptions, hard exclusion priority, native left pivot maintained
+PASS 1001 synthetic lateral samples and regression cases: unarmed LT/release; real Focus; armed native entry/confirmation/timeout; both blend endpoints; pre-LT Focus classification; early armed entry; base/derived whitelist; unchanged right and controls
+PASS: 6 vtable slots + 26 instruction anchors, including both direct rebuild callers and offset reads; game SHA256 e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993
+PASS: compiled Windows x64 PE; identical engine hooks, Aim, interpolation, and DLL/ViceHook dependencies compared with 2.6.
+Not run in Vodka; real Focus rig and state transitions require gameplay confirmation.
